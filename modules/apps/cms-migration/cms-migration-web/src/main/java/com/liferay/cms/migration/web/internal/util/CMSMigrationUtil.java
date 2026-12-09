@@ -145,6 +145,17 @@ public class CMSMigrationUtil {
 		return false;
 	}
 
+	public static boolean isFinished(BackgroundTask backgroundTask) {
+		if (backgroundTask.isCompleted() ||
+			(backgroundTask.getStatus() ==
+				BackgroundTaskConstants.STATUS_CANCELLED)) {
+
+			return true;
+		}
+
+		return false;
+	}
+
 	private static int _getProgress(BackgroundTask backgroundTask) {
 		BackgroundTaskStatus backgroundTaskStatus =
 			BackgroundTaskStatusRegistryUtil.getBackgroundTaskStatus(
@@ -298,7 +309,7 @@ public class CMSMigrationUtil {
 				).buildString());
 		}
 
-		if (backgroundTask.isCompleted()) {
+		if (isFinished(backgroundTask)) {
 			jsonObject.put(
 				"deleteURL",
 				PortletURLBuilder.createActionURL(
