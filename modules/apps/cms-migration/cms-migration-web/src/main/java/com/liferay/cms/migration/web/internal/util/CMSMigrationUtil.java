@@ -282,6 +282,20 @@ public class CMSMigrationUtil {
 			JSONFactoryUtil.createJSONArray(cmsMigrationReport.getWarnings())
 		);
 
+		if (isCancellable(backgroundTask)) {
+			jsonObject.put(
+				"cancelURL",
+				PortletURLBuilder.createActionURL(
+					liferayPortletResponse
+				).setActionName(
+					"/cms_migration/cancel_cms_migration"
+				).setRedirect(
+					redirect
+				).setParameter(
+					"backgroundTaskId", backgroundTask.getBackgroundTaskId()
+				).buildString());
+		}
+
 		if (backgroundTask.isCompleted()) {
 			jsonObject.put(
 				"deleteURL",
