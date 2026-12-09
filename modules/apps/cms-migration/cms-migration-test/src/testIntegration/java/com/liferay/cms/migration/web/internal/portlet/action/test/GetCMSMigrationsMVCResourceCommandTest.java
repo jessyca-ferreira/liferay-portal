@@ -108,6 +108,7 @@ public class GetCMSMigrationsMVCResourceCommandTest {
 			JSONObject jsonObject = _getMigrationJSONObject(
 				_completedBackgroundTask, migrationsJSONArray);
 
+			Assert.assertFalse(jsonObject.has("cancelURL"));
 			Assert.assertTrue(jsonObject.getBoolean("completed"));
 			Assert.assertFalse(jsonObject.getBoolean("inProgress"));
 			Assert.assertTrue(jsonObject.getBoolean("successful"));
@@ -115,6 +116,7 @@ public class GetCMSMigrationsMVCResourceCommandTest {
 			jsonObject = _getMigrationJSONObject(
 				_inProgressBackgroundTask, migrationsJSONArray);
 
+			Assert.assertTrue(jsonObject.has("cancelURL"));
 			Assert.assertFalse(jsonObject.getBoolean("completed"));
 			Assert.assertTrue(jsonObject.getBoolean("inProgress"));
 			Assert.assertEquals(itemTitle, jsonObject.getString("itemTitle"));
