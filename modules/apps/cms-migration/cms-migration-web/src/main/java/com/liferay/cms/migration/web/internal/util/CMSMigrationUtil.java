@@ -143,6 +143,19 @@ public class CMSMigrationUtil {
 		return false;
 	}
 
+	public static boolean isCompletedOrCancelled(
+		BackgroundTask backgroundTask) {
+
+		if (backgroundTask.isCompleted() ||
+			(backgroundTask.getStatus() ==
+				BackgroundTaskConstants.STATUS_CANCELLED)) {
+
+			return true;
+		}
+
+		return false;
+	}
+
 	private static int _getProgress(BackgroundTask backgroundTask) {
 		BackgroundTaskStatus backgroundTaskStatus =
 			BackgroundTaskStatusRegistryUtil.getBackgroundTaskStatus(
@@ -240,7 +253,7 @@ public class CMSMigrationUtil {
 		JSONObject jsonObject = JSONUtil.put(
 			"backgroundTaskId", backgroundTask.getBackgroundTaskId()
 		).put(
-			"completed", backgroundTask.isCompleted()
+			"completed", isCompletedOrCancelled(backgroundTask)
 		).put(
 			"counts",
 			JSONUtil.toJSONArray(
@@ -296,7 +309,7 @@ public class CMSMigrationUtil {
 				).buildString());
 		}
 
-		if (backgroundTask.isCompleted()) {
+		if (isCompletedOrCancelled(backgroundTask)) {
 			jsonObject.put(
 				"deleteURL",
 				PortletURLBuilder.createActionURL(
