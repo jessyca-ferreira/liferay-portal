@@ -23,6 +23,7 @@ import com.liferay.portal.kernel.security.permission.PermissionChecker;
 import com.liferay.portal.kernel.security.permission.PermissionCheckerFactoryUtil;
 import com.liferay.portal.kernel.security.permission.PermissionThreadLocal;
 import com.liferay.portal.kernel.service.CompanyLocalService;
+import com.liferay.portal.kernel.service.ServiceContext;
 import com.liferay.portal.kernel.test.portlet.MockLiferayResourceRequest;
 import com.liferay.portal.kernel.test.portlet.MockLiferayResourceResponse;
 import com.liferay.portal.kernel.test.rule.AggregateTestRule;
@@ -31,6 +32,7 @@ import com.liferay.portal.kernel.test.util.RandomTestUtil;
 import com.liferay.portal.kernel.test.util.TestPropsValues;
 import com.liferay.portal.kernel.test.util.UserTestUtil;
 import com.liferay.portal.kernel.theme.ThemeDisplay;
+import com.liferay.portal.kernel.util.HashMapBuilder;
 import com.liferay.portal.kernel.util.LocaleUtil;
 import com.liferay.portal.kernel.util.TimeZoneUtil;
 import com.liferay.portal.kernel.util.WebKeys;
@@ -41,6 +43,7 @@ import com.liferay.portal.test.rule.PermissionCheckerMethodTestRule;
 import jakarta.portlet.PortletException;
 
 import java.io.ByteArrayOutputStream;
+import java.io.Serializable;
 
 import java.util.Date;
 
@@ -72,6 +75,11 @@ public class GetCMSMigrationsMVCResourceCommandTest {
 
 	@Test
 	public void testServeResource() throws Exception {
+		_cancelledBackgroundTask = _addBackgroundTask(
+			_company.getCompanyId(), false, _company.getGroupId(),
+			BackgroundTaskConstants.STATUS_CANCELLED,
+			"com.liferay.cms.migration.web.internal.background.task." +
+				"CMSMigrationBackgroundTaskExecutor");
 		_completedBackgroundTask = _addBackgroundTask(
 			_company.getCompanyId(), true, _company.getGroupId(),
 			BackgroundTaskConstants.STATUS_SUCCESSFUL,
@@ -82,6 +90,19 @@ public class GetCMSMigrationsMVCResourceCommandTest {
 			BackgroundTaskConstants.STATUS_IN_PROGRESS,
 			"com.liferay.cms.migration.web.internal.background.task." +
 				"CMSMigrationBackgroundTaskExecutor");
+
+		_cancellingBackgroundTask = _addBackgroundTask(
+			_company.getCompanyId(), false, _company.getGroupId(),
+			BackgroundTaskConstants.STATUS_IN_PROGRESS,
+			"com.liferay.cms.migration.web.internal.background.task." +
+				"CMSMigrationBackgroundTaskExecutor");
+
+		_backgroundTaskLocalService.amendBackgroundTask(
+			_cancellingBackgroundTask.getBackgroundTaskId(),
+			HashMapBuilder.<String, Serializable>put(
+				"cancelled", true
+			).build(),
+			BackgroundTaskConstants.STATUS_IN_PROGRESS, new ServiceContext());
 
 		_otherCompanyBackgroundTask = _addBackgroundTask(
 			RandomTestUtil.randomLong(), false, RandomTestUtil.randomLong(),
@@ -106,10 +127,29 @@ public class GetCMSMigrationsMVCResourceCommandTest {
 				PermissionThreadLocal.getPermissionChecker());
 
 			JSONObject jsonObject = _getMigrationJSONObject(
+				_cancelledBackgroundTask, migrationsJSONArray);
+
+			Assert.assertFalse(jsonObject.has("cancelURL"));
+			Assert.assertFalse(jsonObject.getBoolean("completed"));
+			Assert.assertTrue(jsonObject.has("deleteURL"));
+			Assert.assertFalse(jsonObject.getBoolean("inProgress"));
+			Assert.assertFalse(jsonObject.getBoolean("successful"));
+
+			jsonObject = _getMigrationJSONObject(
+				_cancellingBackgroundTask, migrationsJSONArray);
+
+			Assert.assertFalse(jsonObject.has("cancelURL"));
+			Assert.assertFalse(jsonObject.getBoolean("completed"));
+			Assert.assertFalse(jsonObject.has("deleteURL"));
+			Assert.assertTrue(jsonObject.getBoolean("inProgress"));
+			Assert.assertFalse(jsonObject.getBoolean("successful"));
+
+			jsonObject = _getMigrationJSONObject(
 				_completedBackgroundTask, migrationsJSONArray);
 
 			Assert.assertFalse(jsonObject.has("cancelURL"));
 			Assert.assertTrue(jsonObject.getBoolean("completed"));
+			Assert.assertTrue(jsonObject.has("deleteURL"));
 			Assert.assertFalse(jsonObject.getBoolean("inProgress"));
 			Assert.assertTrue(jsonObject.getBoolean("successful"));
 
@@ -118,6 +158,7 @@ public class GetCMSMigrationsMVCResourceCommandTest {
 
 			Assert.assertTrue(jsonObject.has("cancelURL"));
 			Assert.assertFalse(jsonObject.getBoolean("completed"));
+			Assert.assertFalse(jsonObject.has("deleteURL"));
 			Assert.assertTrue(jsonObject.getBoolean("inProgress"));
 			Assert.assertEquals(itemTitle, jsonObject.getString("itemTitle"));
 			Assert.assertFalse(jsonObject.getBoolean("successful"));
@@ -246,6 +287,12 @@ public class GetCMSMigrationsMVCResourceCommandTest {
 
 	@Inject
 	private BackgroundTaskLocalService _backgroundTaskLocalService;
+
+	@DeleteAfterTestRun
+	private BackgroundTask _cancelledBackgroundTask;
+
+	@DeleteAfterTestRun
+	private BackgroundTask _cancellingBackgroundTask;
 
 	private Company _company;
 
