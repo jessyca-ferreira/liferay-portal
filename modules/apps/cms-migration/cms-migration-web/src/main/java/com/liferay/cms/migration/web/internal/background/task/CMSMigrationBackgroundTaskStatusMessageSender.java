@@ -5,10 +5,13 @@
 
 package com.liferay.cms.migration.web.internal.background.task;
 
+import com.liferay.cms.migration.web.internal.migration.CMSMigrationCancelledException;
 import com.liferay.portal.kernel.backgroundtask.BackgroundTaskStatusMessageSender;
 import com.liferay.portal.kernel.backgroundtask.BackgroundTaskThreadLocal;
 import com.liferay.portal.kernel.backgroundtask.constants.BackgroundTaskConstants;
 import com.liferay.portal.kernel.messaging.Message;
+
+import java.util.function.BooleanSupplier;
 
 /**
  * @author Lino Alves
@@ -16,12 +19,16 @@ import com.liferay.portal.kernel.messaging.Message;
 public class CMSMigrationBackgroundTaskStatusMessageSender {
 
 	public CMSMigrationBackgroundTaskStatusMessageSender(
-		BackgroundTaskStatusMessageSender backgroundTaskStatusMessageSender) {
+		BackgroundTaskStatusMessageSender backgroundTaskStatusMessageSender,
+		BooleanSupplier cancelledBooleanSupplier) {
 
 		_backgroundTaskStatusMessageSender = backgroundTaskStatusMessageSender;
+		_cancelledBooleanSupplier = cancelledBooleanSupplier;
 	}
 
 	public void sendItemStatusMessage(String itemTitle) {
+		_checkCancelled();
+
 		Message message = _createMessage("item");
 
 		message.put("itemTitle", itemTitle);
@@ -31,6 +38,8 @@ public class CMSMigrationBackgroundTaskStatusMessageSender {
 	}
 
 	public void sendPhaseStatusMessage(String phase, long total) {
+		_checkCancelled();
+
 		Message message = _createMessage("phase");
 
 		message.put("phase", phase);
@@ -38,6 +47,12 @@ public class CMSMigrationBackgroundTaskStatusMessageSender {
 
 		_backgroundTaskStatusMessageSender.sendBackgroundTaskStatusMessage(
 			message);
+	}
+
+	private void _checkCancelled() {
+		if (_cancelledBooleanSupplier.getAsBoolean()) {
+			throw new CMSMigrationCancelledException();
+		}
 	}
 
 	private Message _createMessage(String messageType) {
@@ -53,5 +68,6 @@ public class CMSMigrationBackgroundTaskStatusMessageSender {
 
 	private final BackgroundTaskStatusMessageSender
 		_backgroundTaskStatusMessageSender;
+	private final BooleanSupplier _cancelledBooleanSupplier;
 
 }

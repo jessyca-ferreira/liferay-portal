@@ -12,6 +12,7 @@ import com.liferay.asset.list.service.AssetListEntryLocalService;
 import com.liferay.asset.list.service.AssetListEntrySegmentsEntryRelLocalService;
 import com.liferay.asset.publisher.util.AssetPublisherHelper;
 import com.liferay.blogs.service.BlogsEntryLocalService;
+import com.liferay.cms.migration.web.internal.migration.CMSMigrationCancelledException;
 import com.liferay.cms.migration.web.internal.migration.CMSMigrationContext;
 import com.liferay.cms.migration.web.internal.migration.CMSMigrationManager;
 import com.liferay.cms.migration.web.internal.migration.CMSMigrationReport;
@@ -46,6 +47,7 @@ import com.liferay.cms.migration.web.internal.migration.template.JournalTemplate
 import com.liferay.cms.migration.web.internal.migration.template.WidgetTemplateGenerator;
 import com.liferay.cms.migration.web.internal.migration.template.WidgetTemplateMigrator;
 import com.liferay.cms.migration.web.internal.migration.url.FriendlyURLMapper;
+import com.liferay.cms.migration.web.internal.util.CMSMigrationUtil;
 import com.liferay.depot.model.DepotEntry;
 import com.liferay.depot.service.DepotEntryGroupRelLocalService;
 import com.liferay.depot.service.DepotEntryLocalService;
@@ -182,7 +184,10 @@ public class CMSMigrationBackgroundTaskExecutor
 		CMSMigrationBackgroundTaskStatusMessageSender
 			cmsMigrationBackgroundTaskStatusMessageSender =
 				new CMSMigrationBackgroundTaskStatusMessageSender(
-					_backgroundTaskStatusMessageSender);
+					_backgroundTaskStatusMessageSender,
+					() -> CMSMigrationUtil.isCancelled(
+						_backgroundTaskManager.fetchBackgroundTask(
+							backgroundTask.getBackgroundTaskId())));
 
 		CMSMigrationManager cmsMigrationManager = _createCMSMigrationManager(
 			cmsMigrationBackgroundTaskStatusMessageSender);
@@ -222,6 +227,13 @@ public class CMSMigrationBackgroundTaskExecutor
 						GetterUtil.getString(
 							taskContextMap.get("titleObjectFieldNames"))),
 					user.getUserId()));
+		}
+		catch (CMSMigrationCancelledException cmsMigrationCancelledException) {
+			if (_log.isDebugEnabled()) {
+				_log.debug(cmsMigrationCancelledException);
+			}
+
+			status = BackgroundTaskConstants.STATUS_CANCELLED;
 		}
 		catch (Exception exception) {
 			_log.error(exception);

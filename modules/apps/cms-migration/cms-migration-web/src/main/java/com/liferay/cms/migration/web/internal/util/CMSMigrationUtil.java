@@ -111,6 +111,23 @@ public class CMSMigrationUtil {
 				redirect, themeDisplay));
 	}
 
+	public static boolean isCancelled(BackgroundTask backgroundTask) {
+		if (backgroundTask == null) {
+			return true;
+		}
+
+		Map<String, Serializable> taskContextMap =
+			backgroundTask.getTaskContextMap();
+
+		if ((taskContextMap != null) &&
+			MapUtil.getBoolean(taskContextMap, "cancelled")) {
+
+			return true;
+		}
+
+		return false;
+	}
+
 	private static int _getProgress(BackgroundTask backgroundTask) {
 		BackgroundTaskStatus backgroundTaskStatus =
 			BackgroundTaskStatusRegistryUtil.getBackgroundTaskStatus(
