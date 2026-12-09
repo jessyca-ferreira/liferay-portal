@@ -111,6 +111,23 @@ public class CMSMigrationUtil {
 				redirect, themeDisplay));
 	}
 
+	public static boolean isCancellable(BackgroundTask backgroundTask) {
+		if (isCancelled(backgroundTask)) {
+			return false;
+		}
+
+		int status = backgroundTask.getStatus();
+
+		if ((status == BackgroundTaskConstants.STATUS_IN_PROGRESS) ||
+			(status == BackgroundTaskConstants.STATUS_NEW) ||
+			(status == BackgroundTaskConstants.STATUS_QUEUED)) {
+
+			return true;
+		}
+
+		return false;
+	}
+
 	public static boolean isCancelled(BackgroundTask backgroundTask) {
 		if (backgroundTask == null) {
 			return true;
