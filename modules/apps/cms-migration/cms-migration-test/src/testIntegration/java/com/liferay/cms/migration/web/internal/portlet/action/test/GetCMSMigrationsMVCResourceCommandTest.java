@@ -141,6 +141,7 @@ public class GetCMSMigrationsMVCResourceCommandTest {
 
 			Assert.assertFalse(jsonObject.has("cancelURL"));
 			Assert.assertTrue(jsonObject.getBoolean("completed"));
+			Assert.assertTrue(jsonObject.has("deleteURL"));
 			Assert.assertFalse(jsonObject.getBoolean("inProgress"));
 			Assert.assertTrue(jsonObject.has("openLogsURL"));
 			Assert.assertFalse(jsonObject.getBoolean("successful"));
@@ -150,6 +151,7 @@ public class GetCMSMigrationsMVCResourceCommandTest {
 
 			Assert.assertFalse(jsonObject.has("cancelURL"));
 			Assert.assertTrue(jsonObject.getBoolean("completed"));
+			Assert.assertTrue(jsonObject.has("deleteURL"));
 			Assert.assertFalse(jsonObject.getBoolean("inProgress"));
 			Assert.assertTrue(jsonObject.getBoolean("successful"));
 
@@ -158,6 +160,7 @@ public class GetCMSMigrationsMVCResourceCommandTest {
 
 			Assert.assertTrue(jsonObject.has("cancelURL"));
 			Assert.assertFalse(jsonObject.getBoolean("completed"));
+			Assert.assertFalse(jsonObject.has("deleteURL"));
 			Assert.assertTrue(jsonObject.getBoolean("inProgress"));
 			Assert.assertEquals(itemTitle, jsonObject.getString("itemTitle"));
 			Assert.assertFalse(jsonObject.getBoolean("successful"));
