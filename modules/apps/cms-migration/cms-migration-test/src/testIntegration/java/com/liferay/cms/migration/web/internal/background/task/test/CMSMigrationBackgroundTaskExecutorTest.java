@@ -406,6 +406,84 @@ public class CMSMigrationBackgroundTaskExecutorTest {
 	}
 
 	@Test
+	public void testExecuteWithCancellation() throws Exception {
+		Folder folder = _dlAppLocalService.addFolder(
+			null, TestPropsValues.getUserId(), _group.getGroupId(),
+			DLFolderConstants.DEFAULT_PARENT_FOLDER_ID,
+			RandomTestUtil.randomString(), StringPool.BLANK,
+			ServiceContextTestUtil.getServiceContext(_group.getGroupId()));
+
+		_addFileEntry(StringPool.BLANK);
+
+		JournalTestUtil.addArticle(
+			_group.getGroupId(),
+			JournalFolderConstants.DEFAULT_PARENT_FOLDER_ID);
+
+		Bundle bundle = FrameworkUtil.getBundle(
+			CMSMigrationBackgroundTaskExecutorTest.class);
+
+		BundleContext bundleContext = bundle.getBundleContext();
+
+		ServiceRegistration<MessageBusInterceptor> serviceRegistration =
+			bundleContext.registerService(
+				MessageBusInterceptor.class,
+				(messageBus, destinationName, message) -> {
+					if (Objects.equals(
+							destinationName,
+							DestinationNames.BACKGROUND_TASK_STATUS) &&
+						Objects.equals(
+							message.getString("phase"), "file-entries")) {
+
+						_backgroundTaskManager.amendBackgroundTask(
+							_backgroundTaskIds.get(
+								_backgroundTaskIds.size() - 1),
+							HashMapBuilder.<String, Serializable>put(
+								"cancelled", true
+							).build(),
+							BackgroundTaskConstants.STATUS_IN_PROGRESS,
+							new ServiceContext());
+					}
+
+					return false;
+				},
+				null);
+
+		BackgroundTaskResult backgroundTaskResult = null;
+
+		try (SafeCloseable safeCloseable =
+				BackgroundTaskThreadLocal.setBackgroundTaskIdWithSafeCloseable(
+					RandomTestUtil.randomLong())) {
+
+			backgroundTaskResult = _execute(_group.getGroupId(), false);
+		}
+		finally {
+			serviceRegistration.unregister();
+		}
+
+		String statusMessage = backgroundTaskResult.getStatusMessage();
+
+		Assert.assertEquals(
+			statusMessage, BackgroundTaskConstants.STATUS_CANCELLED,
+			backgroundTaskResult.getStatus());
+
+		JSONObject jsonObject = JSONFactoryUtil.createJSONObject(statusMessage);
+
+		JSONObject countsJSONObject = jsonObject.getJSONObject("counts");
+
+		Assert.assertEquals(
+			statusMessage, 1, countsJSONObject.getLong("folders"));
+		Assert.assertFalse(statusMessage, countsJSONObject.has("file-entries"));
+		Assert.assertFalse(
+			statusMessage, countsJSONObject.has("journal-articles"));
+
+		Assert.assertNotNull(
+			_objectEntryFolderLocalService.
+				fetchObjectEntryFolderByExternalReferenceCode(
+					"CMS_MIGRATION_DL_FOLDER_" + folder.getFolderId(),
+					_depotEntry.getGroupId(), _group.getCompanyId()));
+	}
+
+	@Test
 	public void testExecuteWithCheckboxDDMFormField() throws Exception {
 		DDMForm ddmForm = DDMFormTestUtil.createDDMForm();
 
